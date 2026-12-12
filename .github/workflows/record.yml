@@ -2,8 +2,10 @@ name: Record Bluebikes station status
 
 on:
   schedule:
-    # every 15 minutes, UTC (GitHub may delay runs when busy)
-    - cron: "*/15 * * * *"
+    # GitHub fired the old 15-minute schedule only 118 times in 39 days (3.2%),
+    # so each run now loops: one snapshot every 15 minutes for up to 5.5 hours.
+    # The frequent cron keeps one run queued behind the active one.
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,21 +18,24 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v5
 
-      - name: Save snapshot
-        run: python3 record_gbfs.py
-
-      - name: Commit and push
+      - name: Snapshot every 15 minutes for up to 5.5 hours
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git commit -q -m "Snapshot $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
-          for i in 1 2 3; do
-            git pull -q --rebase && git push -q && exit 0
-            sleep 5
+          end=$(( $(date +%s) + 330 * 60 ))
+          while true; do
+            python3 record_gbfs.py || echo "snapshot failed, trying again next round"
+            git add data
+            if git commit -q -m "Snapshot $(date -u +%Y-%m-%dT%H:%MZ)"; then
+              for i in 1 2 3; do
+                git pull -q --rebase && git push -q && break
+                sleep 5
+              done
+            fi
+            [ $(( $(date +%s) + 900 )) -lt "$end" ] || break
+            sleep 900
           done
-          exit 1

@@ -30,8 +30,11 @@ reusing it should get it from the official feed under that agreement.
 
 ## Notes
 
-- Schedule: `*/15 * * * *` in `.github/workflows/record.yml`. GitHub can delay or skip
-  scheduled runs when it is busy, so expect some uneven gaps.
+- Schedule: from November 3 to December 12, 2026 the workflow ran once per scheduled
+  firing, and GitHub fired the `*/15` schedule only 118 times in 39 days (3.2% of the
+  3,744 planned snapshots). Since December 12 each run loops, taking a snapshot every
+  15 minutes for up to 5.5 hours, and a `*/30` schedule keeps the next run queued, so
+  coverage no longer depends on how often GitHub fires the schedule.
 - The repo is public, so Actions minutes are free. At 15 minutes the data grows by about
   45 MB a month; a shorter interval would push the repo past GitHub's comfortable size
   (about 1 GB) within the year.

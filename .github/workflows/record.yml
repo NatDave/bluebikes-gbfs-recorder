@@ -32,8 +32,11 @@ jobs:
             python3 record_gbfs.py || echo "snapshot failed, trying again next round"
             git add data
             if git commit -q -m "Snapshot $(date -u +%Y-%m-%dT%H:%MZ)"; then
+              # -X theirs keeps this run's file when the previous run saved the same
+              # minute (13 Dec 2026, 21:19Z: that conflict blocked pushes for 5.3 hours).
               for i in 1 2 3; do
-                git pull -q --rebase && git push -q && break
+                git pull -q --rebase -X theirs && git push -q && break
+                git rebase --abort 2>/dev/null || true
                 sleep 5
               done
             fi
